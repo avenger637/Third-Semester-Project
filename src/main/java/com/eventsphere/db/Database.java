@@ -10,9 +10,9 @@ public final class Database {
     private final String password;
 
     public Database() {
-        url = required("DB_URL", "jdbc:postgresql://localhost:5432/eventsphere");
-        username = required("DB_USERNAME", null);
-        password = required("DB_PASSWORD", null);
+        url = "jdbc:postgresql://aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres?sslmode=require";
+        user = "postgres.xfmoiywqsbzaqjlnbuhs";
+        password ="dunesday@2026";
     }
 
     private static String required(String key, String fallback) {
