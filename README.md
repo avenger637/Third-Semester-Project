@@ -145,3 +145,33 @@ Advanced features such as online payment gateway integration, notifications, com
 **Project:** EventSphere — Event Management System  
 **Course:** Data Structures and Algorithms  
 **Implementation:** Java Swing + PostgreSQL + JDBC
+
+## Running the Java application
+
+The runnable implementation is under `src/main/java` and uses Java 17+, Maven,
+Swing, and PostgreSQL. Create an empty PostgreSQL database named `eventsphere`,
+then configure the database connection with environment variables:
+
+```sh
+export DB_URL=jdbc:postgresql://localhost:5432/eventsphere
+export DB_USERNAME=your_database_user
+export DB_PASSWORD=your_database_password
+```
+
+On the first launch, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 10
+characters) to create the initial administrator account. These values are used
+only when no administrator exists; do not commit credentials.
+
+```sh
+export ADMIN_EMAIL=admin@example.com
+export ADMIN_PASSWORD='change-this-to-a-long-password'
+mvn test
+mvn exec:java
+```
+
+The application creates its required tables and indexes on startup. Admins can
+create events and organizer accounts, assign organizers, publish events, and
+process item requests. Organizers can submit requests and record expenses
+against assigned events. Participants can register for published events and
+manage their own registrations. Event search/sorting, a hash-table event index,
+and FIFO request processing run in Java to demonstrate DSA behavior.
