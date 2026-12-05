@@ -11,6 +11,15 @@
 **How to Run:** Look at the end of the readme.md
 
 ---
+## Team
+### LEAD
+**Name**: Ali Aswad
+**CMS**: 023-25-0150
+--
+### Members
+MEMBER 1: Masroor
+MEMBER 2: Abdullah
+---
 
 ## 1. Introduction
 
