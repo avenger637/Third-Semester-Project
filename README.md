@@ -155,6 +155,7 @@ Swing, and PostgreSQL. The database is running on the cloud and can accessed rem
 Admin Email and Password are also hard coded into the code as environment variables were a little more complicated, and would have required more time to get familiar with.
 
 **Admin Email (Temporary and can be changed only through the course code for now) :** aswadjatt2007@gmail.com
+
 **Admin Password( Write it as it is, with the space at begining):** " dunesday@2026"
 
 
