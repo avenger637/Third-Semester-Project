@@ -154,13 +154,12 @@ Swing, and PostgreSQL. The database is running on the cloud and can accessed rem
 
 Admin Email and Password are also hard coded into the code as environment variables were a little more complicated, and would have required more time to get familiar with.
 
-Admin Email (Temporary and can be changed only through the course code for now) : aswadjatt2007@gmail.com
-Admin Password( Write it as it is, with the space at begining): " dunesday@2026"
+**Admin Email (Temporary and can be changed only through the course code for now) :** aswadjatt2007@gmail.com
+**Admin Password( Write it as it is, with the space at begining):** " dunesday@2026"
 
 
 
-The application creates its required tables and indexes on startup. Admins can
-create events and organizer accounts, assign organizers, publish events, and
+Admins can create events and organizer accounts, assign organizers, publish events, and
 process item requests. Organizers can submit requests and record expenses
 against assigned events. Participants can register for published events and
 manage their own registrations. Event search/sorting, a hash-table event index,
