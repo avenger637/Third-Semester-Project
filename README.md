@@ -8,6 +8,7 @@
 **Database:** PostgreSQL  
 **Database Connectivity:** JDBC  
 **IDE:** IntelliJ IDEA  
+**How to Run:** Look at the end of the readme.md
 
 ---
 
@@ -149,25 +150,14 @@ Advanced features such as online payment gateway integration, notifications, com
 ## Running the Java application
 
 The runnable implementation is under `src/main/java` and uses Java 17+, Maven,
-Swing, and PostgreSQL. Create an empty PostgreSQL database named `eventsphere`,
-then configure the database connection with environment variables:
+Swing, and PostgreSQL. The database is running on the cloud and can accessed remotely. The configuration of the database is har codded in the code for now on temporary basis to meet the deadline.
 
-```sh
-export DB_URL=jdbc:postgresql://localhost:5432/eventsphere
-export DB_USERNAME=your_database_user
-export DB_PASSWORD=your_database_password
-```
+Admin Email and Password are also hard coded into the code as environment variables were a little more complicated, and would have required more time to get familiar with.
 
-On the first launch, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 10
-characters) to create the initial administrator account. These values are used
-only when no administrator exists; do not commit credentials.
+Admin Email (Temporary and can be changed only through the course code for now) : aswadjatt2007@gmail.com
+Admin Password( Write it as it is, with the space at begining): " dunesday@2026"
 
-```sh
-export ADMIN_EMAIL=admin@example.com
-export ADMIN_PASSWORD='change-this-to-a-long-password'
-mvn test
-mvn exec:java
-```
+
 
 The application creates its required tables and indexes on startup. Admins can
 create events and organizer accounts, assign organizers, publish events, and
