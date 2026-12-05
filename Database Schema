@@ -1,0 +1,497 @@
+# EventSphere — Database Schema Documentation
+
+## 1. Overview
+
+EventSphere uses **PostgreSQL** as its relational database management system (RDBMS) for persistent data storage. Java Database Connectivity (JDBC) is used to establish communication between the Java application and the database.
+
+The database is designed to support the core functionality of the EventSphere Event Management System, including:
+
+- User authentication and role management.
+- Event creation and management.
+- Organizer assignment.
+- Participant registration.
+- Event expense tracking.
+- Item requests and approvals.
+
+The database handles persistent storage, while Java-based Data Structures and Algorithms (DSA) handle the application's primary business logic, searching, sorting, scheduling, and calculations.
+
+### 1.1 Database Technology
+
+| Property | Value |
+|---|---|
+| Database Management System | PostgreSQL |
+| Database Connectivity | JDBC |
+| Database Package | `com.eventsphere.db` |
+| Schema Initialization Class | `Schema.java` |
+| Primary Key Type | BIGINT |
+| Auto-generated IDs | IDENTITY |
+| Monetary Data Type | NUMERIC(12,2) |
+| Timestamp Types | TIMESTAMP / TIMESTAMPTZ |
+
+---
+
+## 2. Database Structure
+
+The EventSphere database consists of six primary tables:
+
+| Table | Purpose |
+|---|---|
+| `users` | Stores user accounts, authentication details, and roles. |
+| `events` | Stores event information, schedules, budgets, and statuses. |
+| `event_organizers` | Maintains the relationship between events and assigned organizers. |
+| `registrations` | Stores participant registrations for events. |
+| `expenses` | Records expenses incurred by organizers for events. |
+| `item_requests` | Stores requests for items required to organize events. |
+
+---
+
+## 3. Table Definitions
+
+### 3.1 Users Table
+
+**Table Name:** `users`
+
+The users table stores the information of all registered users, including administrators, organizers, and participants.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| `user_id` | BIGINT | Primary Key, Identity | Unique identifier for each user. |
+| `full_name` | TEXT | NOT NULL | Full name of the user. |
+| `email` | TEXT | NOT NULL, UNIQUE | User's email address. |
+| `password_hash` | TEXT | NOT NULL | Hashed password used for authentication. |
+| `role` | TEXT | NOT NULL, CHECK | Defines the user's role. |
+| `active` | BOOLEAN | NOT NULL, DEFAULT TRUE | Indicates whether the account is active. |
+| `created_at` | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Account creation timestamp. |
+
+**Allowed User Roles:**
+
+- `ADMIN` — Creates and manages events, assigns organizers, and oversees event finances.
+- `ORGANIZER` — Manages assigned events, schedules, expenses, and item requests.
+- `PARTICIPANT` — Views available events and registers for participation.
+
+**Constraints:**
+- `user_id` uniquely identifies each user.
+- Email addresses must be unique.
+- All required fields must contain values.
+- The role must be one of the three predefined values.
+- New accounts are active by default.
+
+### 3.2 Events Table
+
+**Table Name:** `events`
+
+The events table stores information about events created by administrators.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| `event_id` | BIGINT | Primary Key, Identity | Unique identifier for each event. |
+| `name` | TEXT | NOT NULL | Name of the event. |
+| `description` | TEXT | NOT NULL, DEFAULT '' | Description of the event. |
+| `start_time` | TIMESTAMP | NOT NULL | Event starting date and time. |
+| `end_time` | TIMESTAMP | NOT NULL | Event ending date and time. |
+| `status` | TEXT | NOT NULL, DEFAULT 'PLANNED', CHECK | Current status of the event. |
+| `created_by` | BIGINT | NOT NULL, Foreign Key | ID of the administrator who created the event. |
+| `budget` | NUMERIC(12,2) | NOT NULL, DEFAULT 0, CHECK | Total allocated event budget. |
+| `created_at` | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Event creation timestamp. |
+
+**Allowed Event Statuses:**
+
+| Status | Description |
+|---|---|
+| `PLANNED` | Event has been created but is not yet published. |
+| `PUBLISHED` | Event has been published and is available for participants. |
+| `CANCELLED` | Event has been cancelled. |
+| `COMPLETED` | Event has successfully concluded. |
+
+**Constraints:**
+- Every event must have a name and start/end time.
+- The ending time must be later than the starting time.
+- Every event must be associated with its creating user.
+- The allocated budget cannot be negative.
+- The event status must match one of the predefined values.
+
+**Foreign Key:**
+
+`created_by` references `users(user_id)`.
+
+This establishes a relationship between an event and the administrator who created it.
+
+### 3.3 Event Organizers Table
+
+**Table Name:** `event_organizers`
+
+This table establishes a many-to-many relationship between events and organizers. It allows multiple organizers to be assigned to an event and allows an organizer to manage multiple events.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| `event_id` | BIGINT | NOT NULL, Foreign Key | ID of the associated event. |
+| `user_id` | BIGINT | NOT NULL, Foreign Key | ID of the assigned organizer. |
+
+**Primary Key:** Composite Primary Key (`event_id`, `user_id`).
+
+**Foreign Keys:**
+- `event_id` references `events(event_id)`.
+- `user_id` references `users(user_id)`.
+
+**Additional Constraint:**
+
+`ON DELETE CASCADE` is applied to the event foreign key. Therefore, deleting an event automatically removes its corresponding organizer assignments.
+
+### 3.4 Registrations Table
+
+**Table Name:** `registrations`
+
+The registrations table maintains records of participants registering for events.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| `registration_id` | BIGINT | Primary Key, Identity | Unique registration identifier. |
+| `event_id` | BIGINT | NOT NULL, Foreign Key | ID of the registered event. |
+| `participant_id` | BIGINT | NOT NULL, Foreign Key | ID of the registered participant. |
+| `status` | TEXT | NOT NULL, DEFAULT 'REGISTERED', CHECK | Registration status. |
+| `registered_at` | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Registration timestamp. |
+
+**Allowed Registration Statuses:**
+
+| Status | Description |
+|---|---|
+| `REGISTERED` | Participant is registered for the event. |
+| `CANCELLED` | Participant has cancelled the registration. |
+
+**Constraints:**
+- Every registration must reference an existing event.
+- Every registration must reference an existing user.
+- A participant cannot have multiple registration records for the same event.
+- Registration status must be either `REGISTERED` or `CANCELLED`.
+
+**Unique Constraint:**
+
+`UNIQUE (event_id, participant_id)`
+
+This prevents duplicate registrations for the same event.
+
+**Foreign Keys:**
+- `event_id` references `events(event_id)` with `ON DELETE CASCADE`.
+- `participant_id` references `users(user_id)`.
+
+### 3.5 Expenses Table
+
+**Table Name:** `expenses`
+
+The expenses table records financial transactions associated with organizing events. It allows the system to track how much money has been spent on event-related activities.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| `expense_id` | BIGINT | Primary Key, Identity | Unique expense identifier. |
+| `event_id` | BIGINT | NOT NULL, Foreign Key | Event associated with the expense. |
+| `organizer_id` | BIGINT | NOT NULL, Foreign Key | Organizer who recorded the expense. |
+| `description` | TEXT | NOT NULL | Description of the expense. |
+| `amount` | NUMERIC(12,2) | NOT NULL, CHECK | Amount spent. |
+| `created_at` | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Expense creation timestamp. |
+
+**Constraints:**
+- Every expense must be associated with an existing event.
+- Every expense must be recorded against an existing user.
+- Expense descriptions cannot be empty.
+- Expense amounts must be greater than zero.
+
+**Foreign Keys:**
+- `event_id` references `events(event_id)` with `ON DELETE CASCADE`.
+- `organizer_id` references `users(user_id)`.
+
+### 3.6 Item Requests Table
+
+**Table Name:** `item_requests`
+
+The item_requests table stores requests submitted by organizers for materials, equipment, and other items required to conduct events.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| `request_id` | BIGINT | Primary Key, Identity | Unique request identifier. |
+| `event_id` | BIGINT | NOT NULL, Foreign Key | Event associated with the request. |
+| `organizer_id` | BIGINT | NOT NULL, Foreign Key | Organizer submitting the request. |
+| `item_name` | TEXT | NOT NULL | Name of the requested item. |
+| `quantity` | INTEGER | NOT NULL, CHECK | Number of items requested. |
+| `status` | TEXT | NOT NULL, DEFAULT 'PENDING', CHECK | Current request status. |
+| `created_at` | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Request creation timestamp. |
+
+**Allowed Request Statuses:**
+
+| Status | Description |
+|---|---|
+| `PENDING` | Request is awaiting administrator approval. |
+| `APPROVED` | Request has been approved. |
+| `REJECTED` | Request has been rejected. |
+| `FULFILLED` | Requested items have been provided. |
+
+**Constraints:**
+- Every request must reference an existing event.
+- Every request must be associated with an existing user.
+- Item names cannot be empty.
+- Requested quantities must be greater than zero.
+- Request status must match one of the predefined values.
+
+**Foreign Keys:**
+- `event_id` references `events(event_id)` with `ON DELETE CASCADE`.
+- `organizer_id` references `users(user_id)`.
+
+---
+
+## 4. Database Relationships
+
+The database uses primary and foreign keys to maintain relationships between its tables.
+
+| Relationship | Type | Description |
+|---|---|---|
+| Users → Events | One-to-Many | One administrator can create multiple events. |
+| Events ↔ Organizers | Many-to-Many | An event can have multiple organizers, and an organizer can manage multiple events. |
+| Events → Registrations | One-to-Many | One event can have multiple participant registrations. |
+| Users → Registrations | One-to-Many | One participant can register for multiple events. |
+| Events → Expenses | One-to-Many | One event can contain multiple expenses. |
+| Users → Expenses | One-to-Many | One organizer can record multiple expenses. |
+| Events → Item Requests | One-to-Many | One event can have multiple item requests. |
+| Users → Item Requests | One-to-Many | One organizer can submit multiple item requests. |
+
+### 4.1 Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    USERS ||--o{ EVENTS : creates
+    EVENTS ||--o{ EVENT_ORGANIZERS : has
+    USERS ||--o{ EVENT_ORGANIZERS : assigned
+    EVENTS ||--o{ REGISTRATIONS : contains
+    USERS ||--o{ REGISTRATIONS : makes
+    EVENTS ||--o{ EXPENSES : records
+    USERS ||--o{ EXPENSES : submits
+    EVENTS ||--o{ ITEM_REQUESTS : contains
+    USERS ||--o{ ITEM_REQUESTS : submits
+
+    USERS {
+        bigint user_id PK
+        text full_name
+        text email UK
+        text password_hash
+        text role
+        boolean active
+        timestamptz created_at
+    }
+
+    EVENTS {
+        bigint event_id PK
+        text name
+        text description
+        timestamp start_time
+        timestamp end_time
+        text status
+        bigint created_by FK
+        numeric budget
+        timestamptz created_at
+    }
+
+    EVENT_ORGANIZERS {
+        bigint event_id PK, FK
+        bigint user_id PK, FK
+    }
+
+    REGISTRATIONS {
+        bigint registration_id PK
+        bigint event_id FK
+        bigint participant_id FK
+        text status
+        timestamptz registered_at
+    }
+
+    EXPENSES {
+        bigint expense_id PK
+        bigint event_id FK
+        bigint organizer_id FK
+        text description
+        numeric amount
+        timestamptz created_at
+    }
+
+    ITEM_REQUESTS {
+        bigint request_id PK
+        bigint event_id FK
+        bigint organizer_id FK
+        text item_name
+        integer quantity
+        text status
+        timestamptz created_at
+    }
+```
+
+---
+
+## 5. Database Indexes
+
+Indexes are implemented to improve the performance of frequently executed database queries.
+
+| Index Name | Table | Indexed Columns | Purpose |
+|---|---|---|---|
+| `idx_events_start_time` | events | `start_time` | Improves searching and retrieving events based on starting time. |
+| `idx_registrations_participant` | registrations | `participant_id` | Improves retrieval of registrations belonging to a particular participant. |
+| `idx_requests_status` | item_requests | `status`, `created_at` | Improves filtering and retrieving item requests based on status and creation time. |
+
+**Note:** PostgreSQL automatically creates indexes for primary key and unique constraints. Therefore, separate indexes are not explicitly defined for those columns.
+
+---
+
+## 6. Database Constraints and Data Integrity
+
+The database uses different constraints to maintain data consistency and prevent invalid records.
+
+### 6.1 Primary Key Constraints
+
+Every main entity has a unique identifier.
+
+- `users.user_id`
+- `events.event_id`
+- `registrations.registration_id`
+- `expenses.expense_id`
+- `item_requests.request_id`
+
+The `event_organizers` table uses a composite primary key consisting of `event_id` and `user_id`.
+
+### 6.2 Foreign Key Constraints
+
+Foreign keys ensure that records reference existing entities.
+
+For example, an expense cannot be associated with a non-existent event or user.
+
+### 6.3 Unique Constraints
+
+- User email addresses must be unique.
+- A participant can have only one registration record per event.
+- An organizer cannot be assigned to the same event more than once.
+
+### 6.4 Check Constraints
+
+The following conditions are enforced:
+
+- User roles must be valid.
+- Event statuses must be valid.
+- Registration statuses must be valid.
+- Item request statuses must be valid.
+- Event ending time must be later than starting time.
+- Event budgets cannot be negative.
+- Expense amounts must be positive.
+- Requested item quantities must be positive.
+
+### 6.5 Default Values
+
+Default values reduce the need to explicitly provide values for commonly initialized fields.
+
+| Column | Default Value |
+|---|---|
+| `users.active` | TRUE |
+| `users.created_at` | NOW() |
+| `events.description` | Empty String |
+| `events.status` | PLANNED |
+| `events.budget` | 0 |
+| `events.created_at` | NOW() |
+| `registrations.status` | REGISTERED |
+| `registrations.registered_at` | NOW() |
+| `expenses.created_at` | NOW() |
+| `item_requests.status` | PENDING |
+| `item_requests.created_at` | NOW() |
+
+---
+
+## 7. Database Initialization
+
+The database schema is initialized through the Java class:
+
+**Package:** `com.eventsphere.db`
+
+**Class:** `Schema.java`
+
+The `Schema` class contains a static method called `initialize(Database database)`.
+
+This method is responsible for creating all required database tables and indexes.
+
+### 7.1 Initialization Process
+
+1. The application establishes a database connection through the `Database` class.
+2. SQL `CREATE TABLE IF NOT EXISTS` statements are defined in a list.
+3. The application creates a JDBC `Statement`.
+4. Each SQL statement is executed sequentially.
+5. Required tables and indexes are created if they do not already exist.
+6. The database connection and statement are automatically closed using Java's try-with-resources mechanism.
+
+### 7.2 Schema Initialization Features
+
+- Uses `CREATE TABLE IF NOT EXISTS` to avoid errors when tables already exist.
+- Uses `CREATE INDEX IF NOT EXISTS` to prevent duplicate index creation.
+- Uses JDBC for database interaction.
+- Uses try-with-resources for automatic resource management.
+- Throws `SQLException` if database initialization fails.
+
+### 7.3 Initialization Method
+
+```java
+public static void initialize(Database database)
+        throws SQLException
+```
+
+This method is called during application startup to ensure that the database structure is available before the application performs database operations.
+
+---
+
+## 8. Database and Java DSA Integration
+
+EventSphere follows a hybrid architecture in which PostgreSQL handles persistent storage while Java handles the application's core processing and DSA operations.
+
+| Responsibility | Implementation |
+|---|---|
+| User authentication data | PostgreSQL |
+| Event persistence | PostgreSQL |
+| Organizer assignments | PostgreSQL |
+| Participant registrations | PostgreSQL |
+| Expense records | PostgreSQL |
+| Item request records | PostgreSQL |
+| Searching and filtering | Java DSA |
+| Sorting events and schedules | Java sorting algorithms |
+| Schedule management | Java LinkedList |
+| Schedule conflict detection | Java algorithms |
+| Financial calculations | Java and BigDecimal |
+| Budget calculations | Java |
+| In-memory data management | Java data structures |
+
+The database is primarily used for saving and retrieving persistent information. Application-level operations such as searching, sorting, scheduling, and financial calculations are performed using Java data structures and algorithms rather than relying entirely on SQL queries.
+
+This approach ensures that the project demonstrates practical DSA implementation while maintaining reliable persistent storage through PostgreSQL.
+
+---
+
+## 9. Important Implementation Notes
+
+The current schema defines the database structure and basic referential integrity. Some application-level rules are handled by the Java application rather than database constraints.
+
+Examples include:
+
+- Ensuring that only administrators create events.
+- Ensuring that only organizers assigned to an event manage it.
+- Ensuring that only participants register for events.
+- Ensuring that an organizer submitting an expense or item request is assigned to the associated event.
+- Ensuring that user roles match the operations they perform.
+
+These rules should be enforced through Java authentication, authorization, validation, and ownership-checking mechanisms.
+
+**Current Schema Scope:**
+
+The current implementation contains six tables. Features such as organizer salary payments, venue management, detailed event schedules, and separate financial transaction records are not represented as independent database tables in this version of `Schema.java`.
+
+They can be managed in Java or introduced through future schema extensions if persistent storage is required.
+
+---
+
+## 10. Conclusion
+
+The EventSphere database provides a structured foundation for storing and managing the essential information required by the event management system.
+
+By using relational tables, primary keys, foreign keys, unique constraints, check constraints, and indexes, the database maintains data integrity and supports efficient data retrieval.
+
+The integration of PostgreSQL with Java JDBC allows EventSphere to maintain persistent records while using Java-based data structures and algorithms for its core application logic.
+
+This separation of responsibilities supports the project's primary objective of demonstrating practical Data Structures and Algorithms through a functional desktop-based event management application.
